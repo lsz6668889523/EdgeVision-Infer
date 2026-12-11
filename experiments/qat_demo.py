@@ -134,7 +134,6 @@ def train_epochs(model, X, y, epochs=12, lr=8e-3, batch_size=64, freeze_after=No
             model.apply(tq.disable_observer)
             model.apply(nniqat.freeze_bn_stats)
             # =================================================================
-            # raise NotImplementedError("请完成 TODO 4: 冻结 Observer 和 BN 统计量")
 
         for i in range(0, len(X), batch_size):
             xb, yb = X[i : i + batch_size], y[i : i + batch_size]
