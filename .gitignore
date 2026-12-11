@@ -1,0 +1,28 @@
+# Build outputs
+build/
+build-*/
+cmake-build-*/
+*.o
+*.a
+*.so
+
+# Model weights & runtime engines (keep repo lightweight)
+*.pt
+*.pth
+*.onnx
+*.engine
+*.plan
+*.calib
+models/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# IDE & OS
+.vscode/
+.idea/
+.cache/
+.DS_Store
+compile_commands.json

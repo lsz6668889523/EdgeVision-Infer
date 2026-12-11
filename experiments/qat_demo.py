@@ -56,10 +56,12 @@ class TinyCNN(nn.Module):
     def __init__(self, num_classes: int = 8):
         super().__init__()
         # =====================================================================
+        self.quant = tq.QuantStub()
+        self.dequant = tq.DeQuantStub()
         # TODO 1 (A): 定义量化入口与出口埋桩 self.quant 和 self.dequant
         # 提示：使用 tq.QuantStub() 和 tq.DeQuantStub()
         # =====================================================================
-        raise NotImplementedError("请完成 TODO 1 (A): 定义 QuantStub 和 DeQuantStub")
+        # raise NotImplementedError("请完成 TODO 1 (A): 定义 QuantStub 和 DeQuantStub")
 
         self.conv1 = nn.Conv2d(3, 16, kernel_size=3, padding=1, bias=False)
         self.bn1 = nn.BatchNorm2d(16)
@@ -78,6 +80,7 @@ class TinyCNN(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # =====================================================================
+        x = self.quant(x)
         # TODO 1 (B): 在前向首尾调用 self.quant(x) 和 self.dequant(x)
         # =====================================================================
         x = self.relu1(self.bn1(self.conv1(x)))
@@ -86,6 +89,7 @@ class TinyCNN(nn.Module):
         x = self.pool(x)
         x = torch.flatten(x, 1)
         x = self.fc(x)
+        x = self.dequant(x)
         return x
 
 
@@ -127,8 +131,10 @@ def train_epochs(model, X, y, epochs=12, lr=8e-3, batch_size=64, freeze_after=No
             # =================================================================
             # TODO 4: 微调后半段冻结 Observer（固定 scale/zp）并冻结 BN 统计量
             # 提示：对 model 调用 .apply(...)，传入 tq.disable_observer 与 nniqat.freeze_bn_stats
+            model.apply(tq.disable_observer)
+            model.apply(nniqat.freeze_bn_stats)
             # =================================================================
-            raise NotImplementedError("请完成 TODO 4: 冻结 Observer 和 BN 统计量")
+            # raise NotImplementedError("请完成 TODO 4: 冻结 Observer 和 BN 统计量")
 
         for i in range(0, len(X), batch_size):
             xb, yb = X[i : i + batch_size], y[i : i + batch_size]
@@ -167,17 +173,22 @@ def run_qat(fp32_model: nn.Module, X_train: torch.Tensor, y_train: torch.Tensor)
     ]
 
     # =========================================================================
+    
     # TODO 2: 切到 train() 模式，调用 tq.fuse_modules_qat 对 fuse_list 做 QAT 伪融合
     # 注意：与 PTQ 不同，fuse_modules_qat 必须在 train() 模式下调用！
+    qat_model.train()
+    tq.fuse_modules_qat(qat_model,fuse_list,inplace=True)
     # =========================================================================
-    raise NotImplementedError("请完成 TODO 2: QAT 模式融合 Conv+BN+ReLU")
+    # raise NotImplementedError("请完成 TODO 2: QAT 模式融合 Conv+BN+ReLU")
 
     # =========================================================================
     # TODO 3: 配置 x86 QAT qconfig 并调用 tq.prepare_qat 插入 FakeQuant 节点
     # 提示：qat_model.qconfig = tq.get_default_qat_qconfig("x86")
     #       tq.prepare_qat(qat_model, inplace=True)
+    qat_model.qconfig = tq.get_default_qat_qconfig("x86")
+    tq.prepare_qat(qat_model,inplace=True)
     # =========================================================================
-    raise NotImplementedError("请完成 TODO 3: 设置 qconfig 并 prepare_qat")
+    # raise NotImplementedError("请完成 TODO 3: 设置 qconfig 并 prepare_qat")
 
     print("=== [检查点 1] prepare_qat 后的 conv1（观察 ConvBnReLU2d 与 FakeQuantize）===")
     print(qat_model.conv1)
@@ -187,8 +198,10 @@ def run_qat(fp32_model: nn.Module, X_train: torch.Tensor, y_train: torch.Tensor)
 
     # =========================================================================
     # TODO 5: 切到 .cpu().eval()，调用 tq.convert(qat_model, inplace=True) 转成真 INT8 模型
+    qat_model.cpu().eval()
+    tq.convert(qat_model,inplace=True)
     # =========================================================================
-    raise NotImplementedError("请完成 TODO 5: 切 cpu().eval() 并 convert 转成真 INT8")
+    # raise NotImplementedError("请完成 TODO 5: 切 cpu().eval() 并 convert 转成真 INT8")
 
     print("\n=== [检查点 2] convert 后的 conv1（观察 QuantizedConvReLU2d 与 scale/zp）===")
     print(qat_model.conv1)
